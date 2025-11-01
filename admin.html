@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administrator Login | Reformix</title>
+  <link rel="stylesheet" href="signin.css" />
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-box">
+      <h1 class="title">Admin Portal</h1>
+      <p class="subtitle">System Access for Municipal Administrators</p>
+
+      <form id="adminLoginForm">
+        <div class="input-group">
+          <label for="admin-email">Email</label>
+          <input type="email" id="admin-email" placeholder="Enter admin email" required />
+        </div>
+
+        <div class="input-group">
+          <label for="admin-password">Password</label>
+          <input type="password" id="admin-password" placeholder="Enter password" required />
+        </div>
+
+        <button type="submit" class="btn">Login</button>
+
+        <p class="register-text">
+          Not an admin? <a href="resident-login.html">Go to Resident Login</a>
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const adminLoginForm = document.getElementById("adminLoginForm");
+    adminLoginForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const email = document.getElementById("admin-email").value;
+      const password = document.getElementById("admin-password").value;
+
+      if (email && password) {
+        
+        window.location.href = "dashboard.html";
+      } else {
+        alert("Please enter valid admin credentials.");
+      }
+    });
+  </script>
+</body>
+</html>

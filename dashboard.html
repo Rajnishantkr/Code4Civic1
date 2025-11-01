@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | Reformix</title>
+
+  <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-…"
+        crossorigin=""/>
+  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+ 
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+        integrity="sha512-…"
+        crossorigin="anonymous"
+        referrerpolicy="no-referrer" />
+  <style>
+    :root {
+      --primary: #0066cc;
+      --accent: #ff6600;
+      --bg-light: #f8f9fa;
+      --text-dark: #1e293b;
+      --text-light: #64748b;
+      --shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins', sans-serif;}
+    body { background-color:var(--bg-light); display:flex; height:100vh; }
+   
+    .sidebar {
+      width: 250px;
+      background: #fff;
+      box-shadow: var(--shadow);
+      padding:30px 20px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+    }
+    .brand { font-size:1.5rem; font-weight:700; color:var(--primary); margin-bottom:30px; text-align:center; }
+    .menu { list-style:none; }
+    .menu li {
+      margin:15px 0; font-weight:500; color:#444;
+      display:flex; align-items:center; gap:10px;
+      cursor:pointer; transition:0.2s;
+    }
+    .menu li:hover, .menu li.active { color:var(--primary); font-weight:600; }
+    .logout { text-align:center; }
+    .logout button {
+      background:var(--accent); border:none; color:#fff;
+      padding:10px 20px; border-radius:6px; cursor:pointer;
+      font-weight:600; transition:0.3s;
+    }
+    .logout button:hover { background:#ff8533; }
+
+   
+    .main { flex:1; padding:30px; overflow-y:auto; }
+    .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; }
+    .header h1 { color:var(--primary); }
+
+    .search-bar input {
+      padding:10px; border:1px solid #ccc; border-radius:6px;
+      width:250px; font-size:0.95rem;
+    }
+
+    
+    table {
+      width:100%; border-collapse:collapse; background:#fff;
+      box-shadow:var(--shadow); border-radius:8px; overflow:hidden;
+    }
+    th, td { padding:15px; text-align:left; border-bottom:1px solid #eee; }
+    th { background-color:var(--primary); color:#fff; }
+    tr:hover { background:#f2f8ff; }
+    .status {
+      padding:5px 10px; border-radius:5px; font-weight:600; text-align:center;
+      display:inline-block;
+    }
+    .pending { background:#fff3cd; color:#856404; }
+    .in-progress { background:#cce5ff; color:#004085; }
+    .resolved { background:#d4edda; color:#155724; }
+
+   
+    .cards { display:flex; flex-wrap:wrap; gap:20px; }
+    .card {
+      background:#fff; box-shadow:var(--shadow);
+      padding:20px; border-radius:8px; flex:1; min-width:220px;
+      text-align:center;
+    }
+    .card h2 { color:var(--primary); font-size:2rem; }
+    .card p { color:var(--text-light); margin-top:5px; }
+
+    
+    #map { height:600px; width:100%; border-radius:8px; box-shadow: var(--shadow); margin-bottom:30px; }
+
+   
+    .citizen-list { background:#fff; box-shadow:var(--shadow); border-radius:8px; padding:20px; }
+    .citizen { border-bottom:1px solid #eee; padding:10px 0; }
+    .citizen:last-child { border-bottom:none; }
+    .citizen h3 { color:var(--primary); margin-bottom:4px; }
+
+  
+    .dashboard-section { display:none; }
+    
+    #issues { display:block; }
+
+    @media (max-width:768px) {
+      .sidebar { display:none; }
+      .main { padding:15px; }
+      th, td { font-size:0.9rem; }
+      #map { height:400px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <div>
+      <div class="brand">Reformix</div>
+      <ul class="menu">
+        <li class="active" onclick="showSection('issues')"><i class="fa-solid fa-list"></i> Reported Issues</li>
+        <li onclick="showSection('analytics')"><i class="fa-solid fa-chart-line"></i> Analytics</li>
+        <li onclick="showSection('mapview')"><i class="fa-solid fa-map-location-dot"></i> Map View</li>
+        <li onclick="showSection('citizens')"><i class="fa-solid fa-users"></i> Citizens</li>
+      </ul>
+    </div>
+    <div class="logout">
+      <button onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="main">
+  
+    <section id="issues" class="dashboard-section">
+      <div class="header">
+        <h1>Reported Issues</h1>
+        <div class="search-bar">
+          <input type="text" id="searchInput" placeholder="Search issues..." />
+        </div>
+      </div>
+      <table id="issueTable">
+        <thead>
+          <tr>
+            <th>ID</th><th>Issue Type</th><th>Description</th><th>Location</th><th>Status</th><th>Reported By</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+  
+    <section id="analytics" class="dashboard-section">
+      <div class="header"><h1>Analytics Overview</h1></div>
+      <div class="cards" id="analyticsCards"></div>
+      <div style="margin-top:30px;">
+        <canvas id="statusChart"></canvas>
+      </div>
+    </section>
+
+    
+    <section id="mapview" class="dashboard-section">
+      <div class="header"><h1>Issues Map</h1></div>
+      <div id="map"></div>
+    </section>
+
+    
+    <section id="citizens" class="dashboard-section">
+      <div class="header"><h1>Registered Citizens</h1></div>
+      <div class="citizen-list" id="citizenList"></div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-…"
+          crossorigin=""></script>
+  <script>
+   
+let issues = JSON.parse(localStorage.getItem("issues")) || [
+  { id:101, type:"Pothole", desc:"Large pothole near main road", loc:"MG Road", status:"Pending", user:"Rahul Sharma", lat:22.5726, lng:88.3639 },
+  { id:102, type:"Streetlight Fault", desc:"Light flickering near park", loc:"Green Park", status:"In Progress", user:"Ananya Patel", lat:22.5794, lng:88.4300 },
+  { id:103, type:"Garbage Overflow", desc:"Trash bins full for 2 days", loc:"Sector 14", status:"Resolved", user:"Amit Kumar", lat:22.5600, lng:88.3748 },
+  { id:104, type:"Water Leakage", desc:"Leaking pipe near bus stand", loc:"Downtown", status:"Pending", user:"Priya Mehta", lat:22.5500, lng:88.3500 }
+];
+
+    const citizens = [
+      { name:"Rahul Sharma", email:"rahul@gmail.com" },
+      { name:"Ananya Patel", email:"ananya@gmail.com" },
+      { name:"Amit Kumar", email:"amit@gmail.com" },
+      { name:"Priya Mehta", email:"priya@gmail.com" }
+    ];
+
+   
+    function showSection(sectionId) {
+      document.querySelectorAll(".dashboard-section").forEach(s => s.style.display="none");
+      document.getElementById(sectionId).style.display="block";
+      document.querySelectorAll(".menu li").forEach(li=>li.classList.remove("active"));
+      event.target.closest("li").classList.add("active");
+
+      if(sectionId==="analytics") { renderAnalytics(); }
+      if(sectionId==="mapview") { renderMap(); }
+    }
+
+    // Logout
+    function logout() {
+      window.location.href = "index.html";
+    }
+
+    // Render Issues Table
+   // Render Issues Table (with clickable status)
+const tableBody = document.querySelector("#issueTable tbody");
+
+function renderTable(data) {
+  tableBody.innerHTML = "";
+  data.forEach(issue => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${issue.id}</td>
+      <td>${issue.type}</td>
+      <td>${issue.desc}</td>
+      <td>${issue.loc}</td>
+      <td>
+        <span class="status ${issue.status.toLowerCase().replace(" ", "-")}"
+              style="cursor:pointer;"
+              onclick="changeStatus(${issue.id})">${issue.status}</span>
+      </td>
+      <td>${issue.user}</td>
+    `;
+    tableBody.appendChild(tr);
+  });
+}
+
+
+function changeStatus(id) {
+  const issue = issues.find(i => i.id === id);
+  if (!issue) return;
+
+ 
+  if (issue.status === "Pending") issue.status = "In Progress";
+  else if (issue.status === "In Progress") issue.status = "Resolved";
+  else issue.status = "Pending";
+
+
+  localStorage.setItem("issues", JSON.stringify(issues));
+
+  
+  renderTable(issues);
+  renderAnalytics();
+
+  alert(`Status updated to "${issue.status}"`);
+}
+
+
+function updateStatus(id, newStatus) {
+  const issue = issues.find(i => i.id === id);
+  if (issue) {
+    issue.status = newStatus;
+
+    // Re-render the table to reflect changes
+    renderTable(issues);
+
+    // Update analytics chart instantly
+    if (document.getElementById("analytics").style.display === "block") {
+      renderAnalytics();
+    }
+
+    // Update map markers if visible
+    if (document.getElementById("mapview").style.display === "block") {
+      document.getElementById("map").innerHTML = ""; // clear old map
+      mapInitialized = false;
+      renderMap();
+    }
+  }
+}
+
+
+    document.getElementById("searchInput").addEventListener("keyup", e=>{
+      const v = e.target.value.toLowerCase();
+      const filtered = issues.filter(i =>
+        i.type.toLowerCase().includes(v) ||
+        i.loc.toLowerCase().includes(v) ||
+        i.status.toLowerCase().includes(v)
+      );
+      renderTable(filtered);
+    });
+
+    // Analytics
+    const analyticsCards = document.getElementById("analyticsCards");
+    let statusChart;
+    function renderAnalytics(){
+      const total = issues.length;
+      const pending = issues.filter(i=>i.status==="Pending").length;
+      const inProg = issues.filter(i=>i.status==="In Progress").length;
+      const resolved = issues.filter(i=>i.status==="Resolved").length;
+
+      analyticsCards.innerHTML = `
+        <div class="card"><h2>${total}</h2><p>Total Issues</p></div>
+        <div class="card"><h2>${pending}</h2><p>Pending</p></div>
+        <div class="card"><h2>${inProg}</h2><p>In Progress</p></div>
+        <div class="card"><h2>${resolved}</h2><p>Resolved</p></div>
+      `;
+
+      const ctx = document.getElementById("statusChart").getContext("2d");
+      if(statusChart) statusChart.destroy();
+      statusChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Pending','In Progress','Resolved'],
+          datasets: [{
+            label: 'Issue Status',
+            data: [pending, inProg, resolved],
+            backgroundColor:['#fff3cd','#cce5ff','#d4edda'],
+            borderColor:[ '#856404','#004085','#155724' ],
+            borderWidth:1
+          }]
+        },
+        options: {
+          responsive:true,
+          plugins: { legend:{ position:'bottom' } }
+        }
+      });
+    }
+
+    // Map View
+    let mapInitialized=false;
+    function renderMap(){
+      if(mapInitialized) return;
+      mapInitialized = true;
+      const map = L.map('map').setView([22.57,88.36],12); // center on your city coords
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution:'&copy; OpenStreetMap contributors'
+      }).addTo(map);
+
+      issues.forEach(issue=>{
+        const marker = L.marker([issue.lat, issue.lng]).addTo(map);
+        marker.bindPopup(`<strong>${issue.type}</strong><br>${issue.desc}<br>Status: ${issue.status}`);
+      });
+    }
+
+    // Citizens List
+    const citizenList = document.getElementById("citizenList");
+    function renderCitizens(){
+      citizenList.innerHTML="";
+      citizens.forEach(c=>{
+        const div = document.createElement("div");
+        div.classList.add("citizen");
+        div.innerHTML = `<h3>${c.name}</h3><p>${c.email}</p>`;
+        citizenList.appendChild(div);
+      });
+    }
+
+
+    renderTable(issues);
+    renderCitizens();
+  
+    
+  </script>
+</body>
+</html>

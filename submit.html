@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report an Issue | Code4Civic</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+ 
+ <header class="navbar">
+  <div class="logo">Code4Civic</div>
+  <nav>
+    <a href="report.html" class="active">Home</a>
+    <a href="submit.html">Report Issue</a>
+    <a href="progress.html">Progress</a>
+    <a href="index.html" class="logout-btn" onclick="logout()">Logout</a>
+  </nav>
+</header>
+
+
+  <main class="report-container">
+    <h1>Report a Civic Issue</h1>
+    <p class="subtitle">Fill in the details below to help improve your community.</p>
+
+    <form class="report-form" onsubmit="return false;">
+      
+      <label for="issueType">Issue Type</label>
+      <select id="issueType" required>
+        <option value="">Select an issue</option>
+        <option value="pothole">Pothole</option>
+        <option value="streetlight">Streetlight Fault</option>
+        <option value="garbage">Garbage Overflow</option>
+        <option value="waterleak">Water Leakage</option>
+        <option value="others">Others</option>
+      </select>
+
+      
+      <label for="description">Description</label>
+      <textarea id="description" rows="4" placeholder="Describe the issue..." required></textarea>
+      
+      <label>Predicted Priority (AI-based):</label>
+<div id="priorityOutput" style="font-weight:bold; color:#007bff;">Low</div>
+
+
+      <script>
+  function predictPriority(description) {
+    description = description.toLowerCase();
+
+    if (description.includes("accident") || description.includes("fire") || description.includes("danger") || description.includes("urgent") || description.includes("injury"))
+      return "High";
+    if (description.includes("leak") || description.includes("broken") || description.includes("unclean") || description.includes("damage") || description.includes("pothole"))
+      return "Medium";
+    return "Low";
+  }
+
+  function updatePriority() {
+    const description = document.getElementById("issueDescription").value;
+    const predictedPriority = predictPriority(description);
+    document.getElementById("priorityOutput").innerText = predictedPriority;
+  }
+</script>
+
+
+     
+      <label for="location">Location</label>
+      <input type="text" id="location" placeholder="Enter address or area name" required />
+
+      <label for="photo">Upload Photo (optional)</label>
+      <input type="file" id="photo" accept="image/*" />
+
+     
+      <button type="submit" class="btn">Submit Issue</button>
+    </form>
+  </main>
+
+
+  <footer>
+    <p>&copy; 2025 CivicConnect. All Rights Reserved.</p>
+  </footer>
+  <script src="submit.js"></script>
+</body>
+</html>

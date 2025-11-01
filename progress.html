@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Progress | Code4Civic</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    main {
+      max-width: 900px;
+      margin: 60px auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      color: #0066cc;
+      margin-bottom: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+    }
+    th {
+      background-color: #0066cc;
+      color: #fff;
+    }
+    tr:hover {
+      background: #f8f9fa;
+    }
+    .status {
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+    .pending { background:#fff3cd; color:#856404; }
+    .in-progress { background:#cce5ff; color:#004085; }
+    .resolved { background:#d4edda; color:#155724; }
+
+    .foot{
+      position: relative;
+      top: 250px;
+    }
+  </style>
+</head>
+<body>
+ 
+  <header class="navbar">
+    <div class="logo">Code4Civic</div>
+    <nav>
+      <a href="report.html">Home</a>
+      <a href="submit.html">Report Issue</a>
+      <a href="progress.html" class="active">Progress</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Reported Issues</h1>
+    <table id="progressTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Issue Type</th>
+          <th>Description</th>
+          <th>Location</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </main>
+
+ 
+  <footer class="foot">
+    <p>&copy; 2025 CivicConnect. All Rights Reserved.</p>
+  </footer>
+
+  <script>
+    
+    const issues = JSON.parse(localStorage.getItem("issues")) || [];
+
+    const tableBody = document.querySelector("#progressTable tbody");
+
+    if (issues.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#888;">No issues reported yet.</td></tr>`;
+    } else {
+      issues.forEach(issue => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${issue.id}</td>
+          <td>${issue.type}</td>
+          <td>${issue.desc}</td>
+          <td>${issue.loc}</td>
+          <td><span class="status ${issue.status.toLowerCase().replace(" ", "-")}">${issue.status}</span></td>
+        `;
+        tableBody.appendChild(tr);
+      });
+    }
+  </script>
+</body>
+</html>
